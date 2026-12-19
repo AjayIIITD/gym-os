@@ -8,6 +8,7 @@ const PUBLIC_PATHS = [
   '/reset-password',
   '/auth/callback',
   '/join',
+  '/super-admin/login',
 ];
 
 function isPublicPath(pathname: string): boolean {

@@ -192,7 +192,7 @@ fun MoreScreen(
 
         uiState.registrationQr?.let { qr ->
             item {
-                val joinPath = "https://gym-os.workers.dev/join/${qr.token}"
+                val joinPath = "https://gym-os.ajay25054.workers.dev/join/${qr.token}"
                 GymCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -221,10 +221,10 @@ fun MoreScreen(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
-                                    onClick = { clipboard.setText(AnnotatedString(qr.token)) },
+                                    onClick = { clipboard.setText(AnnotatedString(joinPath)) },
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
-                                    Text("Copy Token")
+                                    Text("Copy Link")
                                 }
                                 OutlinedButton(
                                     onClick = onToggleRegistrationQr,
