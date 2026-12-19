@@ -25,6 +25,7 @@ import {
 } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { AssignMembershipModal } from '@/components/memberships/AssignMembershipModal';
+import { MemberQrPassCard } from '@/components/members/MemberQrPassCard';
 import type { MembershipPlan } from '@/types/database';
 
 interface MemberDetailClientProps {
@@ -237,6 +238,9 @@ export function MemberDetailClient({
           </div>
         </div>
       </div>
+
+      {/* Digital Member QR Pass */}
+      <MemberQrPassCard memberId={member.id} memberName={member.full_name} />
 
       {/* Membership History */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">

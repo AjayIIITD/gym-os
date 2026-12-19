@@ -11,6 +11,7 @@ import {
 } from '@/services/memberships';
 import { formatCurrency } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
+import { GymRegistrationQrSection } from '@/components/settings/GymRegistrationQrSection';
 import type { DurationType, Gym, MembershipPlan } from '@/types/database';
 
 interface SettingsClientProps {
@@ -269,6 +270,9 @@ export function SettingsClient({ gym, isOwner }: SettingsClientProps) {
           )}
         </form>
       </section>
+
+      {/* QR Registration */}
+      <GymRegistrationQrSection gymName={gym.name} isOwner={isOwner} />
 
       {/* Membership Plans */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">

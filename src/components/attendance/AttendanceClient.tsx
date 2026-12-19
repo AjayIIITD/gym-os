@@ -9,6 +9,7 @@ import {
   Loader2,
   AlertCircle,
   Trash2,
+  QrCode,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -18,9 +19,10 @@ import {
   type AttendanceWithMember,
 } from '@/services/attendance';
 import { listMembersWithLatestMembership, type MemberWithMembership } from '@/services/members';
-import { formatDate, todayISODate } from '@/lib/format';
+import { addDaysToISODate, formatDate, todayISODate } from '@/lib/format';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { QrScannerModal } from '@/components/attendance/QrScannerModal';
 
 interface AttendanceClientProps {
   gymId: string;
@@ -35,6 +37,8 @@ export function AttendanceClient({ gymId, userId }: AttendanceClientProps) {
   const [search, setSearch] = useState('');
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [view, setView] = useState<'today' | 'history'>('today');
+  const [historyRange, setHistoryRange] = useState<'today' | 'week' | 'month' | 'all'>('all');
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const today = todayISODate();
 
@@ -74,6 +78,17 @@ export function AttendanceClient({ gymId, userId }: AttendanceClientProps) {
     () => records.filter((r) => r.attendance_date === today),
     [records, today]
   );
+
+  const filteredHistory = useMemo(() => {
+    if (historyRange === 'all') return records;
+    if (historyRange === 'today') return todayRecords;
+    if (historyRange === 'week') {
+      const weekAgo = addDaysToISODate(today, -6);
+      return records.filter((r) => r.attendance_date >= weekAgo);
+    }
+    const monthPrefix = today.slice(0, 7);
+    return records.filter((r) => r.attendance_date.startsWith(monthPrefix));
+  }, [records, todayRecords, historyRange, today]);
 
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -120,29 +135,40 @@ export function AttendanceClient({ gymId, userId }: AttendanceClientProps) {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setView('today')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              view === 'today'
-                ? 'bg-slate-900 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            onClick={() => setScannerOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
           >
-            Today ({todayRecords.length})
+            <QrCode className="h-4 w-4" />
+            Scan Member QR
           </button>
-          <button
-            type="button"
-            onClick={() => setView('history')}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              view === 'history'
-                ? 'bg-slate-900 text-white'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            Full History ({records.length})
-          </button>
+
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setView('today')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                view === 'today'
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Today ({todayRecords.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('history')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                view === 'history'
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Full History ({records.length})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -265,9 +291,14 @@ export function AttendanceClient({ gymId, userId }: AttendanceClientProps) {
                     className="flex items-center justify-between px-5 py-3 text-sm"
                   >
                     <div>
-                      <p className="font-medium text-slate-900">
-                        {rec.member?.full_name ?? 'Member'}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-slate-900">
+                          {rec.member?.full_name ?? 'Member'}
+                        </p>
+                        <Badge variant={rec.source === 'qr' ? 'info' : 'neutral'}>
+                          {rec.source === 'qr' ? 'QR' : 'Manual'}
+                        </Badge>
+                      </div>
                       <p className="text-xs text-slate-500">
                         Checked in at{' '}
                         {new Date(rec.check_in_at).toLocaleTimeString('en-IN', {
@@ -291,61 +322,99 @@ export function AttendanceClient({ gymId, userId }: AttendanceClientProps) {
           </div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          {records.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={CalendarCheck}
-                title="No attendance history"
-                description="Daily check-ins will appear here."
-              />
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Member</th>
-                    <th className="px-4 py-3">Phone</th>
-                    <th className="px-4 py-3">Check-In Time</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {records.map((rec) => (
-                    <tr key={rec.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-medium text-slate-900">
-                        {formatDate(rec.attendance_date)}
-                      </td>
-                      <td className="px-4 py-3">
-                        {rec.member ? (
-                          <Link
-                            href={`/members/${rec.member.id}`}
-                            className="font-medium text-slate-900 hover:underline"
-                          >
-                            {rec.member.full_name}
-                          </Link>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
-                        {rec.member?.phone ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {new Date(rec.check_in_at).toLocaleTimeString('en-IN', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
+        <div className="space-y-4">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+            {(
+              [
+                { key: 'today', label: 'Today' },
+                { key: 'week', label: 'This Week' },
+                { key: 'month', label: 'This Month' },
+                { key: 'all', label: 'All' },
+              ] as const
+            ).map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setHistoryRange(r.key)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  historyRange === r.key
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            {filteredHistory.length === 0 ? (
+              <div className="p-6">
+                <EmptyState
+                  icon={CalendarCheck}
+                  title="No attendance history"
+                  description="Daily check-ins will appear here."
+                />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Member</th>
+                      <th className="px-4 py-3">Phone</th>
+                      <th className="px-4 py-3">Method</th>
+                      <th className="px-4 py-3">Check-In Time</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {filteredHistory.map((rec) => (
+                      <tr key={rec.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          {formatDate(rec.attendance_date)}
+                        </td>
+                        <td className="px-4 py-3">
+                          {rec.member ? (
+                            <Link
+                              href={`/members/${rec.member.id}`}
+                              className="font-medium text-slate-900 hover:underline"
+                            >
+                              {rec.member.full_name}
+                            </Link>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                          {rec.member?.phone ?? '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant={rec.source === 'qr' ? 'info' : 'neutral'}>
+                            {rec.source === 'qr' ? 'QR' : 'Manual'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {new Date(rec.check_in_at).toLocaleTimeString('en-IN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
+
+      <QrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onAttendanceMarked={loadData}
+      />
     </div>
   );
 }

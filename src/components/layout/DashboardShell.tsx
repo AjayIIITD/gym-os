@@ -10,6 +10,7 @@ import {
   IndianRupee,
   CalendarCheck,
   Settings,
+  UserPlus,
   Dumbbell,
   Menu,
   X,
@@ -20,6 +21,7 @@ import type { Gym, Profile } from '@/types/database';
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/members', label: 'Members', icon: Users },
+  { href: '/registrations', label: 'Registrations', icon: UserPlus },
   { href: '/memberships', label: 'Memberships', icon: CreditCard },
   { href: '/payments', label: 'Payments', icon: IndianRupee },
   { href: '/attendance', label: 'Attendance', icon: CalendarCheck },

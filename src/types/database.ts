@@ -5,6 +5,9 @@ export type DurationType = 'monthly' | 'quarterly' | 'half_yearly' | 'yearly' | 
 export type MembershipStatus = 'active' | 'expired' | 'cancelled';
 export type PaymentMethod = 'cash' | 'upi' | 'bank_transfer' | 'other';
 export type PaymentStatus = 'paid' | 'partial' | 'pending' | 'voided';
+export type AttendanceSource = 'manual' | 'qr';
+export type RegistrationStatus = 'pending' | 'approved' | 'rejected';
+export type RegistrationPaymentStatus = 'pending' | 'paid' | 'failed';
 
 export interface Gym {
   id: string;
@@ -95,5 +98,63 @@ export interface Attendance {
   attendance_date: string;
   check_in_at: string;
   marked_by: string | null;
+  source: AttendanceSource;
   created_at: string;
+}
+
+export interface GymRegistrationQr {
+  id: string;
+  gym_id: string;
+  token: string;
+  enabled: boolean;
+  welcome_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RegistrationRequest {
+  id: string;
+  gym_id: string;
+  customer_name: string;
+  phone: string;
+  email: string | null;
+  date_of_birth: string | null;
+  gender: Gender | null;
+  emergency_contact: string | null;
+  membership_plan_id: string | null;
+  plan_name_snapshot: string;
+  plan_duration_days_snapshot: number;
+  plan_duration_type_snapshot: DurationType;
+  plan_price_snapshot: number;
+  registration_status: RegistrationStatus;
+  payment_method_choice: 'pay_at_gym' | 'pay_online';
+  payment_status: RegistrationPaymentStatus;
+  payment_reference: string | null;
+  created_member_id: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemberQrPass {
+  id: string;
+  gym_id: string;
+  member_id: string;
+  token: string;
+  is_active: boolean;
+  revoked_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScanQrAttendanceResult {
+  status: 'success' | 'already_marked' | 'expired' | 'inactive' | 'invalid';
+  member_id?: string;
+  member_name?: string;
+  plan_name?: string | null;
+  expiry_date?: string | null;
+  check_in_at?: string | null;
+  message: string;
 }
